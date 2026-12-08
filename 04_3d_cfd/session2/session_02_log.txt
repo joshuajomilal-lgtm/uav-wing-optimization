@@ -1,0 +1,58 @@
+# Session 02: SD7032 3D OpenFOAM v2512 Baseline & XFLR5 3D Comparison
+
+## Scope & Rationale
+- **Platform:** 2 kg glider UAV (`19.62 N` weight target)
+- **Focus Airfoil & Wing Baseline:** SD7032 (`0.25 m` root chord / MAC, `1.000 m` span, `0.250 m²` planform area, $AR = 4.0$, taper ratio $= 1.0$, `0°` sweep/twist)
+- **Operating Condition:** `16 m/s` freestream velocity ($Re \approx 2.7 \times 10^5$), evaluated at `Time = 500` in `sd7032_3d.foam`
+- **Strategy:** Establish the 3D OpenFOAM baseline mesh, force normalization, and ParaView post-processing state (`baseline_sd7032.pvsm`), cross-validate against 3D XFLR5 (`α = 4.000°`), and identify setup/scaling discrepancies before running parametric wing planform sweeps or ANSYS cross-validation.
+
+## Solver, Force Normalization & Post-Processing Setup
+- **Environment:** OpenFOAM v2512 in WSL2 + ParaView 6.2.1 on HP Omen Transcend 14 (Windows 11)
+- **Force Coefficient Header Settings (`postProcessing/.../coefficient_0.dat`):**
+  - `magUInf`: `16.0 m/s` (`1.600000e+01`)
+  - `lRef`: `0.25 m` (`2.500000e-01`)
+  - `Aref`: `0.25 m²` (`2.500000e-01`)
+  - `CofR`: `(0.062 0 0)` m (`6.200000e-02`, quarter-chord moment reference)
+  - Axes: `dragDir = (1 0 0)`, `sideDir = (0 1 0)`, `liftDir = (0 0 1)`, `pitchAxis = (0 1 0)`
+- **ParaView 6.2.1 Pipeline (`baseline_sd7032.pvsm`):**
+  - `Slice1`: Colored by `U` (`Magnitude`), `Opacity = 0.4`, custom range `0–20 m/s` (`0.0e+00` to `2.0e+01`) with automatic rescaling disabled.
+  - `StreamTracer1` + `Tube2`: Localized line seed across the leading-edge region, `Tube2` `Radius = 0.004`, colored by `U` (`Magnitude`), with redundant `track0.vtp` and `Tube1` tracks hidden.
+
+## Key Debugging & ParaView Notes
+- **Color Bar Clamping:** Default `Rescale to Data Range` clamped `U Magnitude` to `15.985–16.02 m/s`, hiding wake and suction contrast; fixed via **Rescale to Custom Data Range** (`0–20 m/s`) and locking auto-rescale.
+- **Streamline Seeding & Tube Sizing:** Diagonal far-field line seeds (`(-2.5, 0, -2.5)` to `(5, 2.5, 2.5)`) and overlapping tracks (`track0.vtp`, `Tube1`) cluttered the viewport, while `Radius = 0.03` obscured the airfoil and `0.0004` was overly faint; resolved by seeding near the leading edge, hiding legacy tracks, and setting `Tube2` radius to `0.004`.
+- **Camera Framing & Screenshot Export:** Spanwise camera angles flattened streamline curvature, and a multi-view export produced a black right-hand panel artifact; resolved by snapping to `-Y` / orbiting across the profile and exporting a single-viewport PNG.
+- **Non-Zero Lateral/Roll Components:** `CmRoll = 0.1801177` and `Cs = 0.002336` in `coefficient_0.dat` indicate an asymmetric/half-span mesh domain rather than a symmetric full-span integration.
+
+## Baseline Results (`Time = 500`, `sd7032_3d.foam`)
+- **Lift Coefficient ($C_L$):** `0.1980147` (`Cl(f) = 0.04190924`, `Cl(r) = 0.1561055`)
+- **Drag Coefficient ($C_D$):** `0.01984920` (`Cd(f) = 0.1900423`, `Cd(r) = -0.1701931`)
+- **Lift-to-Drag Ratio ($L/D$):** `9.98`
+- **Pitching Moment Coefficient ($C_m$, `CmPitch`):** `-0.05709811` (`CmRoll = 0.1801177`, `CmYaw = -0.02029066`)
+- **Side Force Coefficient ($C_s$):** `0.002335997` (`Cs(f) = -0.01912266`, `Cs(r) = 0.02145866`)
+- **Convergence Check:** Force and moment coefficients plateau cleanly from iteration ~250 through `Time = 500`.
+
+## Master Visualization & Baseline Log
+| Run / Case | Time | Color Scale (`U`) | Pipeline & Visual Setup | Key Visual Observations (`Slice1` & `Tube2`) | Saved Files |
+| :--- | :---: | :--- | :--- | :--- | :--- |
+| `sd7032_3d` baseline | `500` | `0–20 m/s` (custom, auto-rescale off) | `Slice1` (`Opacity = 0.4`, `U` Magnitude) + `StreamTracer1` line seed + `Tube2` (`Radius = 0.004`, `U` Magnitude); `track0.vtp` & `Tube1` hidden | Velocity deficit wake visible downstream of trailing edge on `Slice1`; `Tube2` streamlines trace flow over the wing section without overlapping legacy tracks (`track0.vtp`/`Tube1`) | `baseline_sd7032.pvsm`, single-viewport baseline PNG |
+
+## 3D XFLR5 Cross-Validation (`V = 16.00 m/s`, `b = 1.000 m`, `S = 0.250 m²`, `MAC = 0.250 m`, `AR = 4.000`, `α = 4.000°`)
+| Metric | 3D XFLR5 (`α = 4.000°`) | 3D OpenFOAM (`Time = 500`) | Delta ($\text{OF} - \text{XFLR5}$) | Notes |
+| :--- | :---: | :---: | :---: | :--- |
+| **Lift Coefficient ($C_L$)** | `0.509` | `0.1980147` | `-0.3110` (`-61.1%`) | XFLR5 ~2.57× higher; check `0/U` AoA (`0°` vs. `4°`) and half-span `Aref` |
+| **Drag Coefficient ($C_D$)** | `0.029` | `0.01984920` | `-0.00915` (`-31.6%`) | OpenFOAM ~31.6% lower; check `Aref` scaling and near-wall/induced drag capture |
+| **Efficiency ($L/D$)** | `17.717` | `9.98` | `-7.74` (`-43.7%`) | XFLR5 Oswald efficiency $e = 1.012$ (`494` mesh elements) |
+| **Pitching Moment ($C_m$)** | `-0.089` | `-0.05709811` | `+0.0319` (`-35.8%` mag.) | XFLR5 `X_CG = 0.063 m`, `X_CP = 0.106 m`, `XNP = 0.058 m`; OF `CofR = 0.062 m` |
+| **Cruise Lift at `16 m/s` ($L$)** | `~19.95 N` | `~7.76 N` | `-12.19 N` | Evaluated at $qS = 0.5(1.225)(16^2)(0.25) \approx 39.2\text{ N}$ vs. `19.62 N` (`2 kg`) target |
+
+### Cross-Validation Analysis & Reasons for Discrepancies
+- **Half-Span Symmetry vs. Full-Span `Aref` Scaling:** In `coefficient_0.dat`, `Aref = 0.25 m²` matches the full-span wing area (`1.000 m × 0.250 m`) from XFLR5, yet `CmRoll = 0.1801177` is non-zero—indicating `sd7032_3d.foam` likely integrates forces over a half-span wing (`0.500 m` semi-span, `0.125 m²` area) while normalizing by full-span `Aref = 0.25 m²`. Doubling the OpenFOAM coefficients to correct a `2×` area mismatch would yield $C_L \approx 0.396$ and $C_D \approx 0.0397$, bringing $C_L$ much closer to XFLR5 and explaining why raw OpenFOAM $C_D$ appeared lower than XFLR5.
+- **Angle-of-Attack Alignment (`α = 4.000°` vs. Unrotated `0/U`):** The XFLR5 operating point is evaluated at $\alpha = 4.000^\circ$, whereas `coefficient_0.dat` retains unrotated body axes (`dragDir = (1 0 0)`, `liftDir = (0 0 1)`). If `0/U` in `sd7032_3d.foam` was run at `0°` AoA rather than `4°` AoA, the lower inflow incidence directly accounts for the remaining lift deficit relative to XFLR5 (`0.396` area-corrected at `0°` vs. `0.509` at `4°`).
+- **Modeling Fidelity & Near-Wall Resolution:** XFLR5 (`494` panel/VLM elements, $e = 1.012$) interpolates 2D viscous polars onto an inviscid lifting surface, whereas 3D OpenFOAM solves full 3D RANS equations where near-wall prism-layer resolution (`addLayers`) and tip-vortex mesh refinement strongly govern profile and induced drag.
+- **2 kg Glider Trim & Stability Implications:** At `16 m/s` (`qS ≈ 39.2 N`), XFLR5 (`CL = 0.509` at `4°`) generates `~19.95 N` of lift, satisfying the `19.62 N` (`2 kg`) cruise weight target. Additionally, XFLR5 reports `XNP = 0.058 m` ahead of `X_CG = 0.063 m` (slightly unstable wing-alone static margin), confirming that tail sizing and CG placement must be tracked during planform sweeps.
+
+## Next Steps
+1. Verify `0/U` inflow angle (`0°` vs. `4°`) and half-span vs. full-span `Aref` (`0.125 m²` vs. `0.250 m²`) in `sd7032_3d.foam`, and confirm boundary-layer prism layers (`addLayers`) are active for 3D runs.
+2. Re-normalize or re-run the `4°` AoA 3D OpenFOAM baseline so `Aref` and inflow incidence match XFLR5 identically, then proceed to parametric wing planform sweeps (`AR`, taper, tip twist) and 3D ANSYS cross-validation.
+3. Commit `session_02_sd7032_3d_baseline.md` and the single-viewport ParaView baseline screenshot to `04_3d_cfd_foam/`.

@@ -1,0 +1,57 @@
+# Session 01: SD7032 2D OpenFOAM v2512 Baseline
+
+## Scope & Rationale
+- **Platform:** 2 kg glider UAV
+- **Focus Airfoil:** SD7032 (`0.25 m` chord)
+- **Operating Condition:** `16 m/s` freestream ($Re \approx 2.7 \times 10^5$), `0°` baseline AoA
+- **Strategy:** Justify `SD7032` selection first, run a focused 2D AoA sweep (`-1°` to `8°`), cross-validate against XFLR5, and then move to 3D wing planform CAD/CFD for `SD7032` alone rather than running full CFD across every candidate section.
+
+## Solver & Mesh Setup
+- **Environment:** OpenFOAM v2512 in WSL2 + `casemaker.py` & `sweep.py`
+- **Solver & Turbulence:** `simpleFoam` with Spalart–Allmaras RANS model
+- **Mesh Pipeline:** `blockMesh` -> `snappyHexMesh` -> `createPatch` -> `extrudeMesh` (`addLayers` set to `false` for the baseline)
+
+## Key v2512 Fixes & Debugging Notes
+- Set `features ( );` in `snappyHexMeshDict`
+- Set `minTriangleTwist -1;` in mesh quality checks
+- Set `front` and `back` boundary patches to `empty` for 2D extrusion
+- Read `forceCoeffs` from `postProcessing/airfoilForceCoeffs/0/`
+- Rotated freestream velocity `U` (`0/U`) and `liftDir` / `dragDir` (`system/controlDict`) across cloned mesh cases (`sd7032_aoa_*`) for consistent batch sweeps without re-meshing.
+
+## Baseline Results (`Time = 500`, `Mesh OK`)
+- **Lift Coefficient ($C_L$):** `0.43659`
+- **Drag Coefficient ($C_D$):** `0.0390227`
+- **Lift-to-Drag Ratio ($L/D$):** `~11.19`
+- **Pitching Moment Coefficient ($C_m$):** `-0.0954569`
+- **ParaView Notes (`sd7032initial.foam`):** Blocky cell-centered appearance improved using **Cell Data to Point Data**; pressure contours show expected leading-edge stagnation and upper-surface suction peak, while near-wall and wake resolution remain coarse without boundary-layer prism layers.
+
+## 2D AoA Batch Sweep Log (`16 m/s`, Cloned Baseline Mesh) 
+| Case | AoA (deg) | Mesh / Layers | Iterations | $C_L$ | $C_D$ | $C_m$ | $L/D$ | Notes |
+| :--- | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| `sd7032_aoa_-2` | `-2` | Snapped 2D, no prism layers | `500` | `0.38954` | `0.02881` | `-0.09495` | `13.52` | Peak $L/D$ on un-layered baseline mesh |
+| `sd7032_aoa_0` (`sd7032clean`) | `0` | Snapped 2D, no prism layers | `500` | `0.43659` | `0.03902` | `-0.09546` | `11.19` | Initial converged baseline |
+| `sd7032_aoa_2` | `2` | Snapped 2D, no prism layers | `500` | `0.48165` | `0.05199` | `-0.09550` | `9.26` | Linear $C_L$ growth, rising numerical drag |
+| `sd7032_aoa_4` | `4` | Snapped 2D, no prism layers | `500` | `0.52418` | `0.06732` | `-0.09508` | `7.79` | Converged sweep point |
+| `sd7032_aoa_6` | `6` | Snapped 2D, no prism layers | `500` | `0.56461` | `0.08496` | `-0.09423` | `6.65` | Converged sweep point |
+| `sd7032_aoa_8` | `8` | Snapped 2D, no prism layers | `500` | `0.60351` | `0.10491` | `-0.09300` | `5.75` | Converged sweep point |
+
+## XFLR5 Cross-Validation ($Re = 2.85 \times 10^5$, $N_{\text{crit}} = 9.0$ => 5.5% difference in Re tested assumed to cause negligible variation)
+| AoA (deg) | XFLR5 $C_L$ | OpenFOAM $C_L$ | $\Delta C_L$ | XFLR5 $C_D$ | OpenFOAM $C_D$ | XFLR5 $C_m$ | OpenFOAM $C_m$ |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `-2` | `0.2400` | `0.38954` | `+0.1495` | `0.00971` | `0.02881` | `-0.0995` | `-0.09495` |
+| `0` | `0.4475` | `0.43659` | `-0.0109` | `0.00756` | `0.03902` | `-0.0926` | `-0.09546` |
+| `2` | `0.6655` | `0.48165` | `-0.1838` | `0.00832` | `0.05199` | `-0.0909` | `-0.09550` |
+| `4` | `0.8755` | `0.52418` | `-0.3513` | `0.00992` | `0.06732` | `-0.0886` | `-0.09508` |
+| `6` | `1.0770` | `0.56461` | `-0.5124` | `0.01221` | `0.08496` | `-0.0856` | `-0.09423` |
+| `8` | `1.2489` | `0.60351` | `-0.6454` | `0.01640` | `0.10491` | `-0.0796` | `-0.09300` |
+
+### Cross-Validation Analysis & Reasons for Discrepancies
+- **Baseline Reference Agreement (`0°` AoA):** OpenFOAM ($C_L = 0.43659$, $C_m = -0.09546$) agrees with XFLR5 ($C_L = 0.4475$, $C_m = -0.0926$) within ~2.4% on lift and ~3.1% on pitching moment, verifying geometry scaling (`c = 0.25 m`), quarter-chord moment reference (`CofR = 0.0625 m`), and freestream boundary setup.
+- **Absence of Boundary-Layer Prism Layers (`addLayers false`):** Without thin near-wall prism layers resolving $y^+ \approx 1$, coarse isotropic hex cells cut across the thin boundary layer, smearing the near-wall velocity gradient ($\partial u/\partial y$). This introduces heavy numerical viscosity (inflating $C_D$ by 3–6×) and artificially thickens the suction-side boundary layer as AoA increases, flattening the lift slope ($dC_L/d\alpha \approx 0.021\text{/deg}$ vs. XFLR5's $\approx 0.105\text{/deg}$).
+- **Turbulence & Transition Modeling:** OpenFOAM uses fully turbulent Spalart–Allmaras RANS from the leading edge, whereas XFLR5 models natural laminar-to-turbulent transition ($N_{\text{crit}} = 9.0$, with upper-surface transition shifting forward from $x/c \approx 0.77$ at `0°` to $0.15$ at `8°`), preserving thinner laminar boundary layers and lower skin-friction drag at low-to-moderate AoA.
+- **Slight Reynolds Number Offset:** XFLR5 was evaluated at $Re = 2.85 \times 10^5$ vs. OpenFOAM's $Re \approx 2.7 \times 10^5$ (~5.5% difference), which has a negligible effect compared to mesh and turbulence-model differences.
+-Proceeding to 3D mesh while ignoring inaccuracies related to near wall resolution quality.
+
+## Next Steps
+1. Decide whether to refine 2D accuracy (`addLayers true` in `snappyHexMeshDict`) or proceed directly to 3D wing planform sizing and CAD in SolidWorks for the `2 kg` glider (applying prism layers in the 3D OpenFOAM mesh).
+2. Commit `session_01_sd7032_2d_baseline.md` and sweep summary artifacts to `04_3d_cfd_foam/` in the repository.

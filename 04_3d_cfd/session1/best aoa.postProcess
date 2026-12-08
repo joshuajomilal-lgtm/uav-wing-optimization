@@ -1,0 +1,143 @@
+/*---------------------------------------------------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  2512                                  |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+Build  : _bd2b6720-20260127 OPENFOAM=2512 version=2512
+Arch   : "LSB;label=32;scalar=64"
+Exec   : simpleFoam -postProcess -latestTime
+Date   : Dec 04 2026
+Time   : 23:10:45
+Host   : Omen
+PID    : 3578
+I/O    : uncollated
+Case   : /mnt/c/Users/Joshua/desktop/Projects/Glider/foam/sd7032clean
+nProcs : 1
+trapFpe: Floating point exception trapping enabled (FOAM_SIGFPE).
+memory pool : not available
+fileModificationChecking : Monitoring run-time modified files using timeStampMaster (fileModificationSkew 5, maxFileModificationPolls 20)
+allowSystemOperations : Allowing user-supplied system call operations
+
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+Create time
+
+Create mesh for time = 500
+
+
+SIMPLE: convergence criteria
+    field p	 tolerance 1e-05
+    field U	 tolerance 1e-05
+    field nuTilda	 tolerance 1e-05
+
+momentumError momErr:
+--> FOAM Warning : 
+
+    failed lookup of phi (objectRegistry region0)
+    available objects of type surfaceScalarField:
+0()
+
+
+    From const Type& Foam::objectRegistry::lookupObject(const Foam::word&, bool) const [with Type = Foam::GeometricField<double, Foam::fvsPatchField, Foam::surfaceMesh>]
+    in file ./src/OpenFOAM/lnInclude/objectRegistryTemplates.C at line 627.
+--> loading function object 'momErr'
+
+turbulenceFields turbulenceFields1: storing fields:
+    turbulenceProperties:nut
+    turbulenceProperties:nuEff
+    turbulenceProperties:k
+    turbulenceProperties:R
+    turbulenceProperties:I
+    turbulenceProperties:L
+    turbulenceProperties:devReff
+    turbulenceProperties:epsilon
+
+forceCoeffs airfoilForceCoeffs:
+    rho: rhoInf
+    Freestream density (rhoInf) set to 1.225
+    Not including porosity effects
+    magUInf: 16
+    lRef   : 0.25
+    Aref   : 0.0025
+    rhoInf : 1.225
+    Selecting all coefficients
+    - Drag force: Cd
+    - Drag force front: Cd(f)
+    - Drag force rear: Cd(r)
+    - Lift force: Cl
+    - Lift force front: Cl(f)
+    - Lift force rear: Cl(r)
+    - Pitch moment: CmPitch
+    - Roll moment: CmRoll
+    - Yaw moment: CmYaw
+    - Side force: Cs
+    - Side force front: Cs(f)
+    - Side force rear: Cs(r)
+
+
+Time = 500
+Reading field p
+
+Reading field U
+
+Reading/calculating face flux field phi
+
+Selecting incompressible transport model Newtonian
+Selecting turbulence model type RAS
+Selecting RAS turbulence model SpalartAllmaras
+Selecting patchDistMethod meshWave
+ft2 term: inactive
+RAS
+{
+    RASModel        SpalartAllmaras;
+    turbulence      on;
+    printCoeffs     on;
+    sigmaNut        0.66666;
+    kappa           0.41;
+    Cb1             0.1355;
+    Cb2             0.622;
+    Cw2             0.3;
+    Cw3             2;
+    Cv1             7.1;
+    Cs              0.3;
+    ck              0.07;
+    ft2             false;
+    Ct3             1.2;
+    Ct4             0.5;
+}
+
+No MRF models present
+
+No finite volume options present
+    functionObjects::div contErr writing field: div(phi)
+    functionObjects::turbulenceFields turbulenceFields1 writing field: turbulenceProperties:nut
+    functionObjects::turbulenceFields turbulenceFields1 writing field: turbulenceProperties:nuEff
+    functionObjects::turbulenceFields turbulenceFields1 writing field: turbulenceProperties:k
+    functionObjects::turbulenceFields turbulenceFields1 writing field: turbulenceProperties:R
+    functionObjects::turbulenceFields turbulenceFields1 writing field: turbulenceProperties:I
+    functionObjects::turbulenceFields turbulenceFields1 writing field: turbulenceProperties:L
+    functionObjects::turbulenceFields turbulenceFields1 writing field: turbulenceProperties:devReff
+    functionObjects::turbulenceFields turbulenceFields1 writing field: turbulenceProperties:epsilon
+
+    functionObjects::mag mag1 writing field: magR
+forceCoeffs airfoilForceCoeffs write:
+    Coefficient	Total	Pressure	Viscous	Internal
+    Cd:	0.0390227	0.019039	0.0199837	0
+    Cd(f):	0.0105864	0.000797996	0.00978838	0
+    Cd(r):	0.0284364	0.018241	0.0101953	0
+    Cl:	0.43659	0.436076	0.000514081	0
+    Cl(f):	0.122838	0.12117	0.00166779	0
+    Cl(r):	0.313752	0.314906	-0.00115371	0
+    CmPitch:	-0.0954569	-0.0968676	0.00141075	0
+    CmRoll:	-0.00892499	-0.00872152	-0.000203475	0
+    CmYaw:	0.000945229	0.000380781	0.000564449	0
+    Cs:	0.00193292	8.33734e-20	0.00193292	0
+    Cs(f):	0.00191169	0.000380781	0.00153091	0
+    Cs(r):	2.123e-05	-0.000380781	0.000402011	0
+
+    writing force and moment coefficient files.
+
+
+End
+
