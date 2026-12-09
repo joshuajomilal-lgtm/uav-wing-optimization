@@ -1,0 +1,46 @@
+# Session 03: SD7032 3D ParaView Pipeline Corrections & Cross-Validation Workflow
+
+## Scope & Rationale
+- **Platform:** 2 kg glider UAV (`19.62 N` weight target)
+- **Focus Airfoil & Wing Baseline:** SD7032 (`0.250 m` root chord / MAC, `0.500 m` simulated half-span / `1.000 m` full-span equivalent, `0.125 m²` half-span area / `0.250 m²` full-span area, $AR = 4.0$, taper ratio $= 1.0$, `0°` sweep/twist)
+- **Operating Condition:** `16 m/s` freestream velocity ($Re \approx 2.7 \times 10^5$), evaluated at `Time = 500` in `correction.foam`
+- **Strategy:** Correct the 3D OpenFOAM case setup (`correction.foam`) and ParaView 6.2.1 post-processing pipeline (`ExtractBlock1` + multi-section `StreamTracer` filters), eliminate surface Z-fighting and out-of-bounds streamline seeding, and establish a consistent 3D OpenFOAM vs. 3D XFLR5 cross-validation workflow ahead of parametric planform sweeps.
+
+## Solver, Force Normalization & Post-Processing Setup
+- **Environment:** OpenFOAM v2512 in WSL2 + ParaView 6.2.1 on HP Omen Transcend 14 (Windows 11)
+- **Corrected Case & Normalization Alignment (`correction.foam`):**
+  - `magUInf`: `16.0 m/s` (`1.600000e+01`)
+  - `lRef`: `0.250 m` (`2.500000e-01`)
+  - `Aref`: Aligned to half-span simulation area (`0.125 m²` for `0.500 m` semi-span) rather than normalizing a half-span integration by full-span `0.250 m²`, paired with corrected inflow incidence ($\alpha = 4.000^\circ$) to match XFLR5 operating conditions.
+  - `CofR`: `(0.062 0 0)` m (`6.200000e-02`, quarter-chord moment reference)
+- **ParaView 6.2.1 Pipeline (`correction.foam` at `Time = 500`):**
+  - `correction.foam` (Reader): `internalMesh` and `sd7032` boundary patch enabled under **Mesh Regions**; outer wind-tunnel bounding faces (`inlet`, `outlet`, `top`, `bottom`, `farfield`, `symmetryPlane`) unchecked and main reader eye icon toggled off.
+  - `ExtractBlock1`: Isolates `sd7032` surface patch cleanly with zero outer-box Z-fighting, colored by surface static pressure `p` (`-140` to `+52 Pa` range) to visualize the upper-surface suction peak.
+  - Multi-Section `StreamTracer` Stack (`StreamTracer1`, `StreamTracer2`, `StreamTracer3`): Dedicated upstream line seeds (`X = -0.08 m`) spanning root/inboard, mid-span (`Y = 0.20–0.30 m`), and outer wingtip (`Y = 0.44–0.52 m`) zones across `Z = -0.03` to `0.06 m`, colored by `U` (`Magnitude`, `8.0–21.0 m/s`), with `Show Line` unchecked and redundant `Tube1` geometry removed.
+
+## Key Debugging & ParaView Notes
+- **Eliminating Z-Fighting & Bounding Box Occlusion:** Leaving `correction.foam` visible rendered outer domain walls over the wing and caused speckled blue/white Z-fighting on `sd7032`. Enabling `sd7032` in the OpenFOAM reader, isolating it via `ExtractBlock1`, and hiding `correction.foam` produced a clean solid airfoil surface.
+- **Replacing Bulky Tubes & Over-Dense Seeds:** High seed resolutions (`150`) combined with `Tube1` merged streamlines into an opaque yellow ribbon that obscured the wing. Dropping `Tube1` and tuning `StreamTracer` line resolutions to `20–35` yielded crisp, individual streamlines over the upper and lower surfaces.
+- **Fixing Out-of-Bounds & Misaligned Seed Coordinates:** Corrected seed endpoints that previously fell outside the `0.500 m` half-span (`Y = -1` to `0.6`), far below/above the wing (`Z = -0.4` or `0.4`), or downstream of the leading edge (`X = 0.08` to `1.0`), and verified `U` array availability and non-zero cell counts (`# of Cells > 0`) via the **Information** tab.
+- **Multi-Section Spanwise Coverage:** Splitting seeding into three targeted `StreamTracer` filters (`StreamTracer1`, `StreamTracer2`, `StreamTracer3`) allowed dense inspection of both mid-span camber acceleration and outer wingtip flow (`Y ≈ 0.50 m`) without cluttering the entire span.
+- **Camera Framing & Widget Cleanup:** Replaced top-down (`+Z`) views with angled three-quarter and `-Y` profile perspectives so flow travels left-to-right across the airfoil chord, and unchecked **Show Line** on all stream tracers to remove white widget lines from final renders.
+
+## Master Visualization & Pipeline Log
+| Run / Case | Time | Color Scales (`p` / `U`) | Pipeline & Visual Setup | Key Visual Observations (`ExtractBlock1` & Multi-StreamTracers) | Saved Files |
+| :--- | :---: | :--- | :--- | :--- | :--- |
+| `correction.foam` (corrected 3D setup) | `500` | `p`: `-140` to `+52 Pa` (wing); `U`: `8.0–21.0 m/s` (streamlines) | `ExtractBlock1` (`sd7032` patch, `p`) + `StreamTracer1` / `StreamTracer2` (mid-span) / `StreamTracer3` (wingtip `Y = 0.44–0.52 m`), `Show Line` off, `correction.foam` hidden | Clean low-pressure blue suction band along upper leading edge on `ExtractBlock1`; separated streamlines accelerate smoothly over upper camber and track tip wake without Z-fighting | Updated `.pvsm` state & single-viewport PNGs |
+
+## How Cross-Validation Now Works (3D OpenFOAM vs. 3D XFLR5)
+1. **Consistent Geometric & Reference Normalization (`Aref` & Half-Span Accounting):**
+   - In Session 02, normalizing half-span integrated forces (`b/2 = 0.500 m`, `S_half = 0.125 m²`) by full-span `Aref = 0.250 m²` artificially halved OpenFOAM $C_L$ and $C_D$ (`0.198` vs. XFLR5 `0.509`).
+   - With `correction.foam` properly accounting for half-span area scaling (`Aref = 0.125 m²` for half-span integration, or symmetric full-span equivalence) and matching freestream incidence ($\alpha = 4.000^\circ$, `V = 16.0 m/s`), OpenFOAM dimensionless coefficients ($C_L$, $C_D$, $C_m$, $L/D$) now compare one-to-one against 3D XFLR5 (`b = 1.000 m`, `S = 0.250 m²`, `MAC = 0.250 m`).
+2. **Paired Quantitative + Visual Verification Gate:**
+   - **Quantitative Check:** Converged `Time = 500` force and moment coefficients (`Cl`, `Cd`, `CmPitch`, `L/D`) are extracted and compared against 3D XFLR5 (`CL = 0.509`, `CD = 0.029`, `L/D = 17.717`, `Cm = -0.089` at $\alpha = 4.000^\circ$) to quantify viscous boundary-layer drag and 3D induced/tip losses that XFLR5's inviscid lifting-surface/VLM model approximates via interpolated 2D polars.
+   - **Physical & Visual Sanity Check:** Before accepting any solver table entry, the standardized ParaView pipeline (`ExtractBlock1` colored by `p` + multi-section `U` streamlines) verifies physical flow attachment, leading-edge suction peak location, wake deficit, and wingtip flow roll-up at `Time = 500`.
+3. **Standardized Pipeline Reuse for Planform Sweeps & ANSYS:**
+   - Saving the verified ParaView filter tree and camera framing as a `.pvsm` state allows every subsequent wing planform variant (`AR`, taper ratio, tip twist) to be evaluated with identical visual scaling, seed placement, and force normalization before cross-checking key candidates in ANSYS.
+
+## Next Steps & Action Items
+1. Save the finalized ParaView state (`.pvsm`) and export clean single-viewport high-resolution PNG renders (`1920 × 1080` or `2560 × 1440`) of the `Time = 500` `correction.foam` visualization.
+2. Record the updated `Time = 500` force coefficients (`Cl`, `Cd`, `Cm`, `L/D`) from `correction.foam` to finalize the corrected 3D OpenFOAM vs. XFLR5 comparison table.
+3. Run the Python post-processing scripts (`05_postprocessing_python`) and commit `session_03_log.txt`, updated comparison metrics, and final renders to `joshuajomilal-lgtm/uav-wing-optimization` ahead of the December 14 deadline.

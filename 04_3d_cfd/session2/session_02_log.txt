@@ -52,7 +52,7 @@
 - **Modeling Fidelity & Near-Wall Resolution:** XFLR5 (`494` panel/VLM elements, $e = 1.012$) interpolates 2D viscous polars onto an inviscid lifting surface, whereas 3D OpenFOAM solves full 3D RANS equations where near-wall prism-layer resolution (`addLayers`) and tip-vortex mesh refinement strongly govern profile and induced drag.
 - **2 kg Glider Trim & Stability Implications:** At `16 m/s` (`qS ≈ 39.2 N`), XFLR5 (`CL = 0.509` at `4°`) generates `~19.95 N` of lift, satisfying the `19.62 N` (`2 kg`) cruise weight target. Additionally, XFLR5 reports `XNP = 0.058 m` ahead of `X_CG = 0.063 m` (slightly unstable wing-alone static margin), confirming that tail sizing and CG placement must be tracked during planform sweeps.
 
-## Next Steps
+## Troubleshooting
 1. Verify `0/U` inflow angle (`0°` vs. `4°`) and half-span vs. full-span `Aref` (`0.125 m²` vs. `0.250 m²`) in `sd7032_3d.foam`, and confirm boundary-layer prism layers (`addLayers`) are active for 3D runs.
 2. Re-normalize or re-run the `4°` AoA 3D OpenFOAM baseline so `Aref` and inflow incidence match XFLR5 identically, then proceed to parametric wing planform sweeps (`AR`, taper, tip twist) and 3D ANSYS cross-validation.
 3. Commit `session_02_sd7032_3d_baseline.md` and the single-viewport ParaView baseline screenshot to `04_3d_cfd_foam/`.
