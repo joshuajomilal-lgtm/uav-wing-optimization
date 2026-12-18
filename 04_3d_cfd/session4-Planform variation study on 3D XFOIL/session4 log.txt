@@ -1,0 +1,53 @@
+# Session 04: Wing Planform Trade Study, XFLR5 Screening & Candidate Selection
+
+## Scope & Rationale
+- **Platform:** 2 kg glider UAV (`19.62 N` weight target)
+- **Design Operating Point:** `16.0 m/s` freestream velocity, requiring cruise lift coefficient `target_cl = 0.501` (`Re ≈ 2.6 × 10⁵` to `2.7 × 10⁵`)
+- **Airfoil & Polar Series:** SD7032 (`T1-16.0 m/s-VLM2-2.0kg-x0.1m` polar series in XFLR5 v6.62, `VLM2` method), starting from the baseline rectangular geometry (`0.250 m` root chord / MAC, `1.000 m` span, `0.250 m²` planform area, `AR = 4.0`, taper ratio `= 1.0`, `0.0°` sweep/twist)
+- **Strategy:** Screen four progressive SD7032 wing planform variants in XFLR5 `VLM2`, compare aerodynamic efficiency (`L/D`), drag breakdown (`CDi`, `CDv`, `CD`), and pitching moment (`Cm`) both at a fixed reference incidence (`α = 4.000°`) and at the exact `2 kg` cruise lift target (`CL = 0.501` via `comparison.py`), and select the optimal planform candidate for downstream 3D CFD analysis.
+
+## Cases Considered & Rationale
+1. **Case A — Rectangular Wing (`sd7032-rectangular`, `caseA_rectangular.txt`):**
+   - **Configuration:** Constant chord (`taper = 1.0`), zero twist (`0.0°`), baseline `AR = 4.0`.
+   - **Rationale:** Establishes the unoptimized geometric benchmark for lift slope, induced drag, glide ratio, and pitching moment.
+2. **Case B — Tapered Wing (`sd7032-tapered`, `sd7032-tapered_T1-16_0 m_s-VLM2-2_0kg-x0_1m.txt`):**
+   - **Configuration:** Introduces chord taper at baseline aspect ratio without twist.
+   - **Rationale:** Evaluates how shifting chord distribution toward an elliptical spanwise lift profile affects tip-vortex strength, induced drag, and center-of-pressure movement.
+3. **Case C — High-AR + Tapered Wing (`sd7032-highAR+taper`, `sd7032-highAR+taper_T1-16_0 m_s-VLM2-2_0kg-x0_1m - Copy.txt`):**
+   - **Configuration:** Combines increased aspect ratio with chord taper (`0.0°` twist).
+   - **Rationale:** Quantifies the induced-drag (`CDi ∝ CL² / (π · AR · e)`) reduction and cruise glide-ratio (`L/D`) gain achieved by higher aspect ratio paired with taper.
+4. **Case D — High-AR + Tapered + Washout Wing (`sd7032-highAR+taper+washout`, `caseD_highAR_washout.txt`):**
+   - **Configuration:** Combines higher aspect ratio and chord taper with geometric/aerodynamic washout (negative tip twist).
+   - **Rationale:** Tests whether unloading the outer wing panels via washout further reduces induced drag and protects against tip stall on a tapered high-AR planform while maintaining cruise efficiency.
+
+## XFLR5 Screening Results (`V = 16.000 m/s`, `VLM2`)
+
+### 1. Fixed Incidence Comparison (`α = 4.000°`)
+| Case | Plane Name | `CL` | `CDi` | `CDv` | `CD` | `L/D` (`CL/CD`) | `Cm` | `XCP` (`m`) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Case A** | `sd7032-rectangular` | `0.508857` | `0.020364` | `0.008358` | `0.028722` | `17.72` | `-0.089153` | `0.1061` |
+| **Case B** | `sd7032-tapered` | `0.521854` | `0.020831` | `0.008231` | `0.029062` | `17.96` | `-0.132458` | `0.1274` |
+| **Case C** | `sd7032-highAR+taper` | `0.602080` | `0.018537` | `0.009355` | `0.027892` | `21.59` | `-0.111744` | `0.1016` |
+| **Case D** | `sd7032-highAR+taper+washout` | `0.540123` | `0.015163` | `0.009256` | `0.024419` | `22.12` | `-0.110516` | `0.1056` |
+
+### 2. Cruise-Matched Comparison at `CL = 0.501` (`2 kg` Glider Target at `16.0 m/s`, via `comparison.py`)
+| Case | Plane Name | Interpolated `α` (`deg`) | `CD` | `L/D` (`CL/CD`) | `Cm` |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| **Case A** | `sd7032-rectangular` | `3.88°` | `0.0281` | `17.8` | `-0.089` |
+| **Case D** | `sd7032-highAR+taper+washout` | `3.49°` | `0.0223` | `22.5` | `-0.110` |
+
+## Selected Candidate & Physical Justification
+- **Selected Candidate:** **Case D (`sd7032-highAR+taper+washout`)**
+- **Aerodynamic & Physical Justification:**
+  1. **Substantial Cruise Efficiency (`L/D`) Gain:** At the `2 kg` cruise requirement (`CL = 0.501` at `16.0 m/s`), Case D improves aerodynamic efficiency from `17.8` to `22.5` (`+26.4%`) and reduces total drag `CD` from `0.0281` to `0.0223` (`-20.6%`) relative to Case A. At `α = 4.000°`, Case D achieves the lowest induced drag (`CDi = 0.015163`, down `25.5%` from Case A's `0.020364`) and highest `L/D` (`22.12`) of all four configurations.
+  2. **Tip-Stall Margin & Spanwise Load Control:** While Case C (`sd7032-highAR+taper`) generates higher raw lift at `4.000°` (`CL = 0.602080`), untwisted tapered wings carry higher local lift coefficients near the smaller tip chord, increasing tip-stall risk. Adding washout in Case D shifts spanwise loading inboard, lowers induced drag further, and preserves roll/aileron control near stall while still achieving `CL = 0.501` at a lower cruise angle (`3.49°` vs. `3.88°` for Case A).
+  3. **Manageable Pitching Moment Trade-Off:** Case D exhibits a moderately stronger nose-down pitching moment (`Cm = -0.110` at `CL = 0.501`; `Cm = -0.110516`, `XCP = 0.1056 m` at `4.000°`) compared to Case A (`Cm = -0.089`), which remains well within standard horizontal-tail trim authority.
+
+## Post-Processing & Repository Deliverables (`uav-wing-optimization`)
+- **Automated XFLR5 Comparison Script (`comparison.py`):** Parses XFLR5 polar exports (`caseA_rectangular.txt`, `caseD_highAR_washout.txt`), interpolates operating parameters at `target_cl = 0.501`, prints the cruise comparison summary, and generates `comparison.png` (`CL` vs. `α` and `L/D` vs. `α` curves).
+- **Files to Commit:**
+  - XFLR5 polar exports (`caseA_rectangular.txt`, `sd7032-tapered_T1-16_0 m_s-VLM2-2_0kg-x0_1m.txt`, `sd7032-highAR+taper_T1-16_0 m_s-VLM2-2_0kg-x0_1m - Copy.txt`, `caseD_highAR_washout.txt`)
+  - Python screening script and output figure (`comparison.py`, `comparison.png`)
+  - Session log (`session_04_log.txt`)
+- **Next Session Scope (Session 05):** Execute 3D RANS CFD validation on the selected Case D wing (`sd7032-highAR+taper+washout`) in OpenFOAM.
+```[cite: 11, 12, 13, 14, 15, 16]

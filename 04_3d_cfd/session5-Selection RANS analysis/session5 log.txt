@@ -1,0 +1,60 @@
+# Session Log 5 — 3D simpleFoam Baseline Convergence (α = 4.0°)
+
+**Date:** December 17, 2026  
+**Author:** Joshua Eldo Jomilal  
+**Project:** 2 kg Glider UAV Wing Planform Optimization (`uav-wing-optimization`)  
+**Solver:** OpenFOAM `simpleFoam` (steady-state, incompressible RANS)
+
+---
+
+## 1. Objective
+Verify numerical convergence of the 3D baseline wing simulation at $\alpha = 4.0^\circ$ and lock in the aerodynamic force and moment coefficients for the $\alpha$-sweep dataset.
+
+---
+
+## 2. Case Setup & Reference Parameters
+* **Freestream Velocity ($U_\infty$):** `16.0 m/s`
+* **Angle of Attack ($\alpha$):** `4.00°`
+  * `dragDir`: `(0.9975635, 0, 0.06976496)`
+  * `liftDir`: `(-0.06976496, 0, 0.9975635)`
+  * `sideDir`: `(0, 1, 0)`
+* **Reference Chord ($l_{\text{Ref}}$):** `0.25 m`
+* **Reference Area ($A_{\text{Ref}}$):** `0.125 m²` (0.5 m half-span / 1.0 m full-span symmetry model)
+* **Center of Rotation (`CofR`):** `(0.062, 0.0, 0.0) m` (quarter-chord)
+* **Iterations Run:** `500`
+
+---
+
+## 3. Convergence Assessment (Iterations 400–500)
+Force coefficients from `postProcessing/forceCoeffs1/0/coefficient_0.dat` settled into a tight, steady-state oscillation by iteration 500, confirming numerical convergence:
+
+* **$C_l$:** Mean `0.45737` (min `0.45693`, max `0.45778`) — **0.19%** peak-to-peak variation
+* **$C_d$:** Mean `0.04631` (min `0.04622`, max `0.04641`) — **0.41%** peak-to-peak variation
+* **$C_{m,\text{Pitch}}$:** Locked around `-0.0857`
+
+---
+
+## 4. Final Aerodynamic Results
+
+| Coefficient | Mean (Iter 400–500) | Final (Iter 500) | Notes |
+| :--- | :---: | :---: | :--- |
+| **Lift ($C_l$)** | `0.4574` | `0.4575` | Clean, steady lift buildup |
+| **Drag ($C_d$)** | `0.0463` | `0.0462` | Total drag coefficient |
+| **Glide Ratio ($L/D$)** | `9.88` | `9.90` | Baseline efficiency at $\alpha = 4.0^\circ$ |
+| **Pitching Moment ($C_{m,\text{Pitch}}$)** | `-0.0857` | `-0.0857` | Nose-down moment about `CofR = (0.062, 0, 0)` |
+| **Side Force ($C_s$)** | `0.0099` | `0.0099` | Expected for half-span symmetry domain |
+| **Rolling Moment ($C_{m,\text{Roll}}$)** | `0.4387` | `0.4390` | Half-span root bending indicator |
+
+---
+
+## 5. Artifacts Logged
+* `log.simpleFoam` — Final converged solver log
+* `postProcessing/forceCoeffs1/0/coefficient_0.dat` — Full 500-iteration force coefficient history
+* OpenFOAM setup dictionaries (`system/controlDict`, `system/fvSchemes`, `system/fvSolution`, `constant/turbulenceProperties`, `0/`)
+
+---
+
+## 6. Next Steps
+1. Clean up unused `wallBoundedStreamLines` and `ensightWrite` blocks in `system/controlDict` to streamline future runs.
+2. Add convergence plots ($C_l$, $C_d$, $L/D$ vs. iteration) and ParaView renders ($C_p$ contour, streamlines, mesh close-up) to the repository.
+3. Commit session files (excluding `processor*/` and heavy time folders via `.gitignore`) and proceed with the remaining $\alpha$-sweep cases initialized from `500/`.

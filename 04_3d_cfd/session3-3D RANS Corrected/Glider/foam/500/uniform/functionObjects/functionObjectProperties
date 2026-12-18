@@ -1,0 +1,127 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  2512                                  |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    arch        "LSB;label=32;scalar=64";
+    class       dictionary;
+    location    "500/uniform/functionObjects";
+    object      functionObjectProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+cdf7e925f5746741c316f5fbcf39ad0dfca90775
+{
+    forceCoeffs1
+    {
+        scalar
+        {
+            Cd              0.04621529859015555;
+            CdPressure      0.03835449660229587;
+            CdViscous       0.007860801987859682;
+            CdInternal      0;
+            Cd(f)           0.4621559944821463;
+            Cd(f)Pressure   0.4584337466325526;
+            Cd(f)Viscous    0.003722247849593719;
+            Cd(f)Internal   0;
+            Cd(r)           -0.4159406958919908;
+            Cd(r)Pressure   -0.4200792500302568;
+            Cd(r)Viscous    0.004138554138265963;
+            Cd(r)Internal   0;
+            Cl              0.4574502960600244;
+            ClPressure      0.4576642227831046;
+            ClViscous       -0.0002139267230802197;
+            ClInternal      0;
+            Cl(f)           0.1429987667132845;
+            Cl(f)Pressure   0.1425342692499419;
+            Cl(f)Viscous    0.0004644974633426073;
+            Cl(f)Internal   0;
+            Cl(r)           0.3144515293467398;
+            Cl(r)Pressure   0.3151299535331626;
+            Cl(r)Viscous    -0.000678424186422827;
+            Cl(r)Internal   0;
+            CmPitch         -0.08572638131672763;
+            CmPitchPressure -0.08629784214161035;
+            CmPitchViscous  0.0005714608248827171;
+            CmPitchInternal 0;
+            CmRoll          0.4390483451870685;
+            CmRollPressure  0.4392564983314047;
+            CmRollViscous   -0.000208153144336122;
+            CmRollInternal  0;
+            CmYaw           -0.04634977669490428;
+            CmYawPressure   -0.03738611254120393;
+            CmYawViscous    -0.008963664153700344;
+            CmYawInternal   0;
+            Cs              0.009931131365407646;
+            CsPressure      0.009934460089781813;
+            CsViscous       -3.328724374166505e-06;
+            CsInternal      0;
+            Cs(f)           -0.04138421101220045;
+            Cs(f)Pressure   -0.03241888249631303;
+            Cs(f)Viscous    -0.008965328515887426;
+            Cs(f)Internal   0;
+            Cs(r)           0.0513153423776081;
+            Cs(r)Pressure   0.04235334258609484;
+            Cs(r)Viscous    0.008961999791513261;
+            Cs(r)Internal   0;
+        }
+    }
+    solverInfo1
+    {
+        scalar
+        {
+            Ux_initial      5.12342e-06;
+            Ux_final        8.81468e-08;
+            Uy_initial      2.94885e-05;
+            Uy_final        4.56239e-07;
+            Uz_initial      1.00888e-05;
+            Uz_final        1.56681e-07;
+            p_initial       0.000672567;
+            p_final         3.82203e-06;
+        }
+        label
+        {
+            Ux_iters        2;
+            Uy_iters        2;
+            Uz_iters        2;
+            p_iters         3;
+        }
+    }
+}
+
+streamLines
+{
+    U
+    {
+        file            "<case>/postProcessing/sets/streamLines/500/track0.vtp";
+    }
+    k
+    {
+        file            "<case>/postProcessing/sets/streamLines/500/track0.vtp";
+    }
+    p
+    {
+        file            "<case>/postProcessing/sets/streamLines/500/track0.vtp";
+    }
+}
+
+cuttingPlane
+{
+    p
+    {
+        file            "<case>/postProcessing/cuttingPlane/500/yNormal.vtp";
+    }
+    U
+    {
+        file            "<case>/postProcessing/cuttingPlane/500/yNormal.vtp";
+    }
+}
+
+
+// ************************************************************************* //
